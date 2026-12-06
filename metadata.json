@@ -1,0 +1,8 @@
+{
+  "name": "Remix 감사사례 아카이브",
+  "description": "관리자가 HWPX 감사 결과 파일을 업로드하여 자료를 체계적으로 관리하고, 사용자가 키워드와 조건으로 감사사례를 신속하게 검색할 수 있는 통합 감사지식 포털입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

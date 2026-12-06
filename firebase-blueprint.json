@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "AuditFile": {
+      "title": "AuditFile",
+      "description": "Metadata for an uploaded HWPX audit result document managed by administrators.",
+      "type": "object",
+      "properties": {
+        "fileName": {
+          "type": "string",
+          "description": "Original HWPX filename.",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "File size in bytes."
+        },
+        "documentTitle": {
+          "type": "string",
+          "description": "Extracted or edited title of the audit report.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "auditYear": {
+          "type": "number",
+          "description": "Audit year (e.g., 2025)."
+        },
+        "sectionCount": {
+          "type": "number",
+          "description": "Number of XML sections parsed from the HWPX archive."
+        },
+        "caseCount": {
+          "type": "number",
+          "description": "Number of audit cases linked to this file."
+        },
+        "rawTextLength": {
+          "type": "number",
+          "description": "Total extracted plain text character count."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"],
+          "description": "Lifecycle status of the uploaded file."
+        },
+        "uploadedBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who uploaded the file.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the file was registered."
+        }
+      },
+      "required": [
+        "fileName",
+        "fileSize",
+        "documentTitle",
+        "auditYear",
+        "sectionCount",
+        "caseCount",
+        "rawTextLength",
+        "status",
+        "uploadedBy",
+        "createdAt"
+      ]
+    },
+    "AuditCase": {
+      "title": "AuditCase",
+      "description": "Individual searchable audit case extracted from an HWPX audit result file.",
+      "type": "object",
+      "properties": {
+        "fileId": {
+          "type": "string",
+          "description": "Parent AuditFile document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Source HWPX file name.",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "caseNumber": {
+          "type": "string",
+          "description": "Serial number extracted from [일련번호: N].",
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "description": "Audit case title extracted next to 제 목.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "auditYear": {
+          "type": "number",
+          "description": "Audit year."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "운영",
+            "채용",
+            "복무",
+            "계약",
+            "회계·지출",
+            "주민등록",
+            "사회복지",
+            "물품",
+            "기타"
+          ],
+          "description": "Audit domain category."
+        },
+        "legalBasis": {
+          "type": "string",
+          "description": "관계법령 및 판단기준 text (including pipe-formatted tables).",
+          "maxLength": 15000
+        },
+        "findingDetails": {
+          "type": "string",
+          "description": "감사결과 확인된 문제점 text (including pipe-formatted tables).",
+          "maxLength": 30000
+        },
+        "subItems": {
+          "type": "array",
+          "description": "Up to 20 sub-sections (소제목, 관계법령 및 판단기준, 감사결과 확인된 문제점).",
+          "maxLength": 20
+        },
+        "footnotes": {
+          "type": "array",
+          "description": "Up to 30 footnotes/endnotes preserved from the HWPX document.",
+          "maxLength": 30
+        },
+        "keywords": {
+          "type": "array",
+          "description": "Up to 15 searchable keyword tags.",
+          "maxLength": 15
+        },
+        "searchText": {
+          "type": "string",
+          "description": "Normalized combined searchable text.",
+          "maxLength": 50000
+        },
+        "aiSummary": {
+          "type": "string",
+          "description": "Pre-generated 1-2 sentence AI key summary of legalBasis and findingDetails.",
+          "maxLength": 1000
+        },
+        "quiz": {
+          "type": "object",
+          "description": "Optional pre-saved OX quiz item generated or authored by an administrator (type: 'ox', question <= 500, options: 2 strings <= 200 each, answerIndex: int 0..1, explanation <= 800)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft", "archived"],
+          "description": "Publication visibility status."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who created the case.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "fileId",
+        "fileName",
+        "caseNumber",
+        "title",
+        "auditYear",
+        "category",
+        "legalBasis",
+        "findingDetails",
+        "subItems",
+        "footnotes",
+        "keywords",
+        "searchText",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Delegated administrator role entry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Display label for the administrator.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the bootstrap admin who granted access.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin role was granted."
+        }
+      },
+      "required": ["uid", "label", "grantedBy", "createdAt"]
+    },
+    "UserFavorite": {
+      "title": "UserFavorite",
+      "description": "User-scoped saved favorite audit case link for cross-device synchronization.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who saved the favorite.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "caseId": {
+          "type": "string",
+          "description": "Referenced AuditCase document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the favorite was saved."
+        }
+      },
+      "required": ["userId", "caseId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/auditFiles/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/AuditFile"
+      },
+      "description": "Uploaded HWPX audit result files and document-level metadata."
+    },
+    "/auditCases/{caseId}": {
+      "schema": {
+        "$ref": "#/entities/AuditCase"
+      },
+      "description": "Searchable audit case records extracted from uploaded HWPX files."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Delegated administrator accounts authorized to manage HWPX uploads and audit cases."
+    },
+    "/userFavorites/{favoriteId}": {
+      "schema": {
+        "$ref": "#/entities/UserFavorite"
+      },
+      "description": "User-owned favorite audit case entries synchronized across devices via Google sign-in."
+    }
+  }
+}

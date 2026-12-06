@@ -1,0 +1,324 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Noto Sans KR", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes highlightSweep {
+  0% {
+    background-size: 0% 100%;
+    color: inherit;
+  }
+  35% {
+    color: #0f172a;
+  }
+  100% {
+    background-size: 100% 100%;
+    color: #0f172a;
+  }
+}
+
+mark.audit-highlight {
+  background-color: transparent;
+  background-image: linear-gradient(90deg, #fef08a 0%, #fde047 100%);
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 100% 100%;
+  color: #0f172a;
+  padding: 0 2px;
+  border-radius: 2px;
+  font-weight: 600;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: highlightSweep 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  mark.audit-highlight {
+    animation: none;
+    background-size: 100% 100%;
+  }
+}
+
+.ai-studio-search-shell {
+  position: relative;
+  border-radius: 1.5rem;
+  padding: 1px;
+  background-color: #dbeafe;
+  background-image:
+    radial-gradient(ellipse 36% 70% at 8% 12%, rgba(251, 188, 4, 0.65), transparent 72%),
+    radial-gradient(ellipse 28% 60% at 44% 6%, rgba(234, 67, 53, 0.55), transparent 72%),
+    radial-gradient(ellipse 38% 65% at 46% 96%, rgba(52, 168, 83, 0.52), transparent 72%),
+    radial-gradient(ellipse 46% 85% at 90% 52%, rgba(66, 133, 244, 0.72), transparent 75%);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+  transition: box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+.ai-studio-search-shell::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 1.65rem;
+  background-image:
+    radial-gradient(ellipse 36% 75% at 10% 15%, rgba(251, 188, 4, 0.42), transparent 72%),
+    radial-gradient(ellipse 28% 65% at 44% 8%, rgba(234, 67, 53, 0.36), transparent 72%),
+    radial-gradient(ellipse 38% 70% at 46% 95%, rgba(52, 168, 83, 0.32), transparent 72%),
+    radial-gradient(ellipse 46% 85% at 90% 52%, rgba(66, 133, 244, 0.44), transparent 75%);
+  filter: blur(12px);
+  opacity: 0.72;
+  z-index: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, filter 0.25s ease;
+}
+
+.ai-studio-search-shell:hover::before {
+  opacity: 0.9;
+}
+
+.ai-studio-search-shell:focus-within {
+  box-shadow:
+    0 6px 24px rgba(66, 133, 244, 0.14),
+    0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.ai-studio-search-shell:focus-within::before {
+  opacity: 1;
+  filter: blur(14px);
+}
+
+@keyframes aiShimmerSweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.ai-shimmer-bar {
+  background: linear-gradient(
+    90deg,
+    rgba(191, 219, 254, 0.55) 0%,
+    rgba(224, 242, 254, 0.92) 32%,
+    rgba(147, 197, 253, 0.72) 50%,
+    rgba(224, 242, 254, 0.92) 68%,
+    rgba(191, 219, 254, 0.55) 100%
+  );
+  background-size: 200% 100%;
+  animation: aiShimmerSweep 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-shimmer-bar {
+    animation: none;
+  }
+}
+
+@keyframes authAuraPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.025);
+  }
+}
+
+.auth-logged-in-aura {
+  position: relative;
+  box-shadow:
+    0 0 0 1px rgba(147, 197, 253, 0.65),
+    0 2px 10px -1px rgba(59, 130, 246, 0.16);
+}
+
+.auth-logged-in-aura::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 0.7rem;
+  background: linear-gradient(
+    120deg,
+    rgba(96, 165, 250, 0.45) 0%,
+    rgba(56, 189, 248, 0.35) 50%,
+    rgba(129, 140, 248, 0.42) 100%
+  );
+  filter: blur(8px);
+  opacity: 0.65;
+  z-index: -1;
+  pointer-events: none;
+  animation: authAuraPulse 4.2s ease-in-out infinite;
+  transition: opacity 0.25s ease, filter 0.25s ease;
+}
+
+.auth-logged-in-aura:hover::before {
+  opacity: 0.95;
+  filter: blur(10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-logged-in-aura::before {
+    animation: none;
+  }
+}
+
+@keyframes discoveryTitleShimmer {
+  0% {
+    background-position: 140% 50%;
+  }
+  100% {
+    background-position: -140% 50%;
+  }
+}
+
+@keyframes discoveryTitleGlow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2px rgba(254, 249, 195, 0.28));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(254, 240, 138, 0.72));
+  }
+}
+
+@keyframes discoverySparkleIconTwinkle {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: scale(0.88) rotate(-6deg);
+    filter: drop-shadow(0 0 2px rgba(253, 224, 71, 0.35));
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(8deg);
+    filter: drop-shadow(0 0 7px rgba(254, 240, 138, 0.95));
+  }
+}
+
+@keyframes discoveryStarGlint {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.35) rotate(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.1) rotate(22deg);
+  }
+  65% {
+    opacity: 0.55;
+    transform: scale(0.75) rotate(32deg);
+  }
+}
+
+.discovery-sparkle-title {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-right: 0.55rem;
+}
+
+.discovery-sparkle-title::before,
+.discovery-sparkle-title::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  clip-path: polygon(
+    50% 0%,
+    61% 39%,
+    100% 50%,
+    61% 61%,
+    50% 100%,
+    39% 61%,
+    0% 50%,
+    39% 39%
+  );
+  background: radial-gradient(circle, #ffffff 0%, #fef08a 65%, rgba(254, 240, 138, 0) 100%);
+  filter: drop-shadow(0 0 4px rgba(254, 249, 195, 0.95));
+}
+
+.discovery-sparkle-title::before {
+  width: 7px;
+  height: 7px;
+  top: -4px;
+  right: 1px;
+  animation: discoveryStarGlint 2.1s ease-in-out infinite 0.9s;
+}
+
+.discovery-sparkle-title::after {
+  width: 5px;
+  height: 5px;
+  bottom: -2px;
+  right: -2px;
+  animation: discoveryStarGlint 2.6s ease-in-out infinite 0.25s;
+}
+
+.discovery-sparkle-icon {
+  color: #fef08a;
+  animation: discoverySparkleIconTwinkle 2s ease-in-out infinite;
+  will-change: transform, opacity, filter;
+}
+
+.discovery-sparkle-text {
+  background-image: linear-gradient(
+    110deg,
+    #e2e8f0 0%,
+    #ffffff 34%,
+    #fef08a 46%,
+    #ffffff 52%,
+    #bae6fd 60%,
+    #ffffff 72%,
+    #e2e8f0 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    discoveryTitleShimmer 2.8s linear infinite,
+    discoveryTitleGlow 2.4s ease-in-out infinite;
+  will-change: background-position, filter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discovery-sparkle-title::before,
+  .discovery-sparkle-title::after,
+  .discovery-sparkle-icon,
+  .discovery-sparkle-text {
+    animation: none;
+  }
+
+  .discovery-sparkle-title::before,
+  .discovery-sparkle-title::after {
+    opacity: 0.75;
+    transform: none;
+  }
+
+  .discovery-sparkle-text {
+    color: #ffffff;
+    background-image: none;
+    filter: none;
+  }
+}
+
+

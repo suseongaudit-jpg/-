@@ -1,0 +1,256 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'suseongaudit@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidAuditFile(data) {
+      return data.keys().hasAll([
+        'fileName', 'fileSize', 'documentTitle', 'auditYear',
+        'sectionCount', 'caseCount', 'rawTextLength', 'status',
+        'uploadedBy', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'fileName', 'fileSize', 'documentTitle', 'auditYear',
+        'sectionCount', 'caseCount', 'rawTextLength', 'status',
+        'uploadedBy', 'createdAt'
+      ])
+      && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255
+      && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 104857600
+      && data.documentTitle is string && data.documentTitle.size() >= 1 && data.documentTitle.size() <= 300
+      && data.auditYear is number && data.auditYear >= 2000 && data.auditYear <= 2100
+      && data.sectionCount is number && data.sectionCount >= 0 && data.sectionCount <= 1000
+      && data.caseCount is number && data.caseCount >= 0 && data.caseCount <= 5000
+      && data.rawTextLength is number && data.rawTextLength >= 0 && data.rawTextLength <= 10000000
+      && data.status in ['active', 'archived']
+      && isValidId(data.uploadedBy)
+      && data.createdAt is timestamp;
+    }
+
+    function isValidKeywordsList(kw) {
+      return kw is list
+        && kw.size() <= 15
+        && (kw.size() == 0 || (kw[0] is string && kw[0].size() >= 1 && kw[0].size() <= 50));
+    }
+
+    function isValidSubItemsList(items) {
+      return items is list
+        && items.size() <= 20
+        && (items.size() == 0 || (
+          items[0] is map
+          && items[0].keys().hasAll(['subtitle', 'legalBasis', 'findingDetails'])
+          && items[0].keys().hasOnly(['subtitle', 'legalBasis', 'findingDetails'])
+          && items[0].subtitle is string && items[0].subtitle.size() <= 300
+          && items[0].legalBasis is string && items[0].legalBasis.size() <= 15000
+          && items[0].findingDetails is string && items[0].findingDetails.size() <= 25000
+        ));
+    }
+
+    function isValidFootnotesList(notes) {
+      return notes is list
+        && notes.size() <= 30
+        && (notes.size() == 0 || (
+          notes[0] is map
+          && notes[0].keys().hasAll(['marker', 'text'])
+          && notes[0].keys().hasOnly(['marker', 'text'])
+          && notes[0].marker is string && notes[0].marker.size() >= 1 && notes[0].marker.size() <= 30
+          && notes[0].text is string && notes[0].text.size() <= 5000
+        ));
+    }
+
+    function isValidCaseQuiz(q) {
+      return q is map
+        && q.keys().hasAll(['type', 'question', 'options', 'answerIndex', 'explanation'])
+        && q.keys().hasOnly(['type', 'question', 'options', 'answerIndex', 'explanation'])
+        && q.type == 'ox'
+        && q.question is string && q.question.size() >= 1 && q.question.size() <= 500
+        && q.options is list
+        && q.options.size() == 2
+        && q.options[0] is string && q.options[0].size() >= 1 && q.options[0].size() <= 200
+        && q.options[1] is string && q.options[1].size() >= 1 && q.options[1].size() <= 200
+        && q.answerIndex is int && q.answerIndex >= 0 && q.answerIndex <= 1
+        && q.explanation is string && q.explanation.size() >= 1 && q.explanation.size() <= 800;
+    }
+
+    function isValidAuditCase(data) {
+      return data.keys().hasAll([
+        'fileId', 'fileName', 'caseNumber', 'title', 'auditYear',
+        'category', 'legalBasis', 'findingDetails', 'subItems',
+        'footnotes', 'keywords', 'searchText', 'status',
+        'createdBy', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'fileId', 'fileName', 'caseNumber', 'title', 'auditYear',
+        'category', 'legalBasis', 'findingDetails', 'subItems',
+        'footnotes', 'keywords', 'searchText', 'aiSummary', 'quiz', 'status',
+        'createdBy', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.fileId)
+      && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255
+      && data.caseNumber is string && data.caseNumber.size() <= 80
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+      && data.auditYear is number && data.auditYear >= 2000 && data.auditYear <= 2100
+      && data.category in ['운영', '채용', '복무', '계약', '회계·지출', '주민등록', '사회복지', '물품', '기타']
+      && data.legalBasis is string && data.legalBasis.size() <= 15000
+      && data.findingDetails is string && data.findingDetails.size() <= 30000
+      && isValidSubItemsList(data.subItems)
+      && isValidFootnotesList(data.footnotes)
+      && isValidKeywordsList(data.keywords)
+      && data.searchText is string && data.searchText.size() <= 50000
+      && (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 1000))
+      && (!('quiz' in data) || isValidCaseQuiz(data.quiz))
+      && data.status in ['published', 'draft', 'archived']
+      && isValidId(data.createdBy)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'label', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'label', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserFavorite(data) {
+      return data.keys().hasAll(['userId', 'caseId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'caseId', 'createdAt'])
+        && isValidId(data.userId)
+        && isValidId(data.caseId)
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Uploaded HWPX Audit Result Files (Admin-managed)
+    match /auditFiles/{fileId} {
+      allow get: if isSignedIn() && isValidId(fileId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(fileId)
+        && isValidAuditFile(incoming())
+        && incoming().uploadedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(fileId)
+        && isValidAuditFile(incoming())
+        && incoming().uploadedBy == existing().uploadedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'documentTitle', 'auditYear', 'caseCount', 'status'
+        ])
+        && isAdmin()
+        && (existing().status != 'archived' || isAdmin());
+      allow delete: if isSignedIn() && isValidId(fileId) && isAdmin();
+    }
+
+    // Searchable Audit Cases
+    match /auditCases/{caseId} {
+      allow get: if isValidId(caseId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(caseId)
+        && isValidAuditCase(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/auditFiles/$(incoming().fileId));
+      allow update: if isSignedIn()
+        && isValidId(caseId)
+        && isValidAuditCase(incoming())
+        && incoming().fileId == existing().fileId
+        && incoming().fileName == existing().fileName
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'caseNumber', 'title', 'auditYear', 'category',
+          'legalBasis', 'findingDetails', 'subItems', 'footnotes',
+          'keywords', 'searchText', 'aiSummary', 'quiz', 'status', 'updatedAt'
+        ])
+        && isAdmin()
+        && (existing().status != 'archived' || isAdmin());
+      allow delete: if isValidId(caseId) && isAdmin();
+    }
+
+    // Delegated Administrators
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create: if isSignedIn()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming())
+        && incoming().uid == adminUid
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && isBootstrapAdmin();
+      allow update: if isSignedIn()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().grantedBy == existing().grantedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label'])
+        && isBootstrapAdmin();
+      allow delete: if isValidId(adminUid) && isBootstrapAdmin();
+    }
+
+    // User-Scoped Favorite Audit Cases (Personal Cross-Device Sync)
+    match /userFavorites/{favoriteId} {
+      allow get: if isVerifiedUser()
+        && isValidId(favoriteId)
+        && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(favoriteId)
+        && isValidUserFavorite(incoming())
+        && incoming().userId == request.auth.uid
+        && favoriteId == incoming().userId + '_' + incoming().caseId
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/auditCases/$(incoming().caseId))
+        && (
+          get(/databases/$(database)/documents/auditCases/$(incoming().caseId)).data.status == 'published'
+          || isAdmin()
+        );
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(favoriteId)
+        && existing().userId == request.auth.uid;
+    }
+  }
+}
