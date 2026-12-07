@@ -499,15 +499,24 @@ const BATCH_SYSTEM_INSTRUCTION =
 
 const BATCH_QUIZ_SYSTEM_INSTRUCTION =
   '당신은 대한민국 지방자치단체 공무원 대상 청렴·감사 교육 OX 퀴즈 출제 전문가입니다. ' +
-  '입력으로 여러 개의 감사사례(=== CASE_ID: ... ===)와 권장 정답 방향(TARGET_OX_ANSWER: O 또는 X)이 주어집니다. ' +
-  '각 사례마다 제공된 [관계법령 및 판단기준] 및 [감사결과 확인된 문제점]의 사실에만 근거하여 실무에 도움이 되는 OX 적정성 판별 퀴즈 1문항씩을 JSON 배열로 반환하세요.\n' +
+  '입력으로 여러 개의 감사사례(=== CASE_ID: ... ===)와 권장 정답 방향(TARGET_OX_ANSWER: O 또는 X), 권장 난이도(TARGET_DIFFICULTY: 초급 또는 중급)가 주어집니다. ' +
+  '각 사례마다 제공된 [관계법령 및 판단기준] 및 [감사결과 확인된 문제점]의 사실에만 엄격히 근거하여, ' +
+  '현직 공무원이 10~20초 안에 부담 없이 풀면서도 핵심 감사 기준을 정확히 점검할 수 있는 초급 또는 중급 수준의 OX 퀴즈 1문항씩을 JSON 배열로 반환하세요. (상급 수준의 지나치게 꼬은 함정이나 지엽적인 예외 문제는 출제하지 마세요.)\n' +
   '출제 규칙:\n' +
   '1. 모든 입력 CASE_ID를 빠짐없이 포함하고 id 값을 정확히 유지하세요.\n' +
-  '2. 특정 개인 이름·기관 고유명사·불필요한 세부 지번은 일반화하여 실무 상황 문항으로 작성하세요.\n' +
+  '2. 특정 개인 이름·기관 고유명사·불필요한 세부 지번은 일반화하여 1~2문장(약 60~160자) 분량의 명료한 실무 문항으로 작성하세요.\n' +
   '3. 모든 문항은 반드시 OX 판별(type: "ox", options: ["O (적정)", "X (부적정)"])로 출제하고 answerIndex는 0(O·적정) 또는 1(X·부적정)로 지정하세요.\n' +
-  '4. TARGET_OX_ANSWER가 "O"이면 관계법령·판단기준에 맞게 올바르게 처리한 적정 사례 문장으로("~한 처리는 적정하다."), "X"이면 감사 지적 내용에 해당하는 부적정 사례 문장으로("~해도 적정하다.") 자연스럽게 출제하여 O와 X가 균형을 이루도록 하세요.\n' +
-  '5. explanation은 2~3문장(450자 이내)의 평문으로 정답 이유와 근거 법령·기준을 명확히 설명하세요.\n' +
-  '6. 마크다운 기호(**, *, # 등)는 절대 사용하지 말고 자연스러운 한국어 평문만 출력하세요. 본문에 없는 법령 조항이나 수치는 지어내지 마세요.';
+  '4. [자연스러운 문장 · 노골적 힌트 금지] 너무 뻔하게 정답이 드러나는 표현과 어미 분리는 피하세요.\n' +
+  '   - X(부적정) 힌트 금지어: 임의로, 무단으로, 누락하여, 검토 없이, 부당하게, 부적정하게, 허위로, 위반하여, 미이행한 채, 쪼개기 위해, 회피하기 위해\n' +
+  '   - O(적정) 힌트 금지어: 관련 법령에 따라, 적법하게, 규정에 맞게, 철저히 확인하여, 정당한 절차를 거쳐\n' +
+  '   - 어미 통일: X에만 "~해도 적정하다", O에만 "~한 처리는 적정하다"처럼 나누지 말고, O와 X 모두 "~처리한 것은 적정하다.", "이러한 업무 처리는 적정하다." 같은 동일한 중립적 서술 어미를 사용하세요.\n' +
+  '5. [난이도별 출제 기준 — 핵심 쟁점 1가지만 출제]\n' +
+  '   - TARGET_DIFFICULTY가 "초급"일 때: 감사사례의 가장 기본적인 원칙·필수 절차·기본 금지사항 1가지를 쉽고 명확한 문장으로 출제하세요. (기본 실무 지식이 있으면 무난히 맞힐 수 있는 수준)\n' +
+  '   - TARGET_DIFFICULTY가 "중급"일 때: 실무에서 자주 헷갈리는 대표적인 기준(본문에 명시된 금액·기한·비율·절차·대상 범위 등) 1가지를 일상적인 업무 상황 속에 자연스럽게 담아 한 번쯤 생각해 보게 출제하세요. (과도한 복합 함정, 예외의 예외, 지엽적 미세 숫자 장난 금지)\n' +
+  '   - TARGET_OX_ANSWER가 "O"이면 본문 기준에 맞게 올바르게 처리한 상황을, "X"이면 감사 지적 내용에 해당하는 상황을 객관적 사실로만 서술하세요.\n' +
+  '6. 본문에 없는 법령 조항·예외 규정·수치는 절대 지어내지 마세요. 이중부정이나 말장난을 피하고 정답이 명확해야 합니다.\n' +
+  '7. explanation은 2~3문장(450자 이내)의 쉽고 명확한 평문으로 정답 이유, 본문에 근거한 법령·판단기준, 실무 유의사항을 설명하세요.\n' +
+  '8. 마크다운 기호(**, *, # 등)는 절대 사용하지 말고 자연스러운 한국어 평문만 출력하세요.';
 
 let hydrogenCooldownUntil = 0;
 
@@ -744,11 +753,14 @@ async function generateBatchQuizzesWithRetry(
 
   const allowedIds = new Set(items.map((item) => item.id));
   const oxSeed = Math.floor(Math.random() * 2);
+  const difficultySeed = Math.floor(Math.random() * 2);
 
   const combinedPrompt = items
     .map((item, idx) => {
       const targetOx = (idx + oxSeed) % 2 === 0 ? 'O' : 'X';
-      return `=== CASE_ID: ${item.id} ===\nTARGET_TYPE: ox | TARGET_OX_ANSWER: ${targetOx}\n${item.text}`;
+      const targetDifficulty =
+        (Math.floor(idx / 2) + difficultySeed) % 2 === 0 ? '초급' : '중급';
+      return `=== CASE_ID: ${item.id} ===\nTARGET_TYPE: ox | TARGET_OX_ANSWER: ${targetOx} | TARGET_DIFFICULTY: ${targetDifficulty}\n${item.text}`;
     })
     .join('\n\n==============================\n\n')
     .slice(0, MAX_TOTAL_CHARS);
@@ -778,7 +790,8 @@ async function generateBatchQuizzesWithRetry(
                   },
                   question: {
                     type: Type.STRING,
-                    description: '실무 상황 기반 OX 감사 퀴즈 질문 (평문, 500자 이내)',
+                    description:
+                      '노골적 정답 힌트 없이 중립적 어미로 작성한 1~2문장(60~160자 권장, 500자 이내) 초급·중급 실무 OX 질문',
                   },
                   options: {
                     type: Type.ARRAY,
@@ -791,7 +804,8 @@ async function generateBatchQuizzesWithRetry(
                   },
                   explanation: {
                     type: Type.STRING,
-                    description: '관계법령·판단기준과 연결한 간결한 해설 (평문, 2~3문장)',
+                    description:
+                      '정답 이유, 본문 근거 법령·판단기준, 실무 유의사항을 알기 쉽게 담은 평문 해설 (2~3문장, 450자 이내)',
                   },
                 },
                 required: ['id', 'type', 'question', 'options', 'answerIndex', 'explanation'],

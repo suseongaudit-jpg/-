@@ -321,4 +321,117 @@ mark.audit-highlight {
   }
 }
 
+/* Suseong-gu Slogan 1 <-> Slogan 2 Magic-Move Hover Morph Logo */
+.suseong-logo-svg {
+  mix-blend-mode: multiply;
+}
 
+.suseong-logo-part {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  mix-blend-mode: multiply;
+  will-change: transform;
+  transition: transform 0.58s cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+/* Rest state: Slogan 1 exact pixel layout inside viewBox="0 0 216 52" */
+.suseong-part-hieut {
+  transform: translate(5.893px, 5.969px) scale(1.2081);
+  transition-delay: 0.035s;
+}
+.suseong-part-bieup {
+  transform: translate(32.663px, 11.602px) scale(1.2021);
+  transition-delay: 0.025s;
+}
+.suseong-part-siot1 {
+  transform: translate(55.276px, 12.615px) scale(1.2071);
+  transition-delay: 0.015s;
+}
+.suseong-part-siot2 {
+  transform: translate(78.439px, 12.625px) scale(1.2052);
+  transition-delay: 0s;
+}
+.suseong-part-tag1 {
+  transform: translate(12.14px, 34.002px) scale(0.8523);
+  transition-delay: 0.06s;
+}
+.suseong-part-tag2 {
+  transform: translate(57.007px, 35.13px) scale(0.8536);
+  transition-delay: 0.045s;
+}
+.suseong-part-word {
+  transform: translate(105.022px, 9.908px) scale(1.2003);
+  transition-delay: 0.02s;
+}
+
+/* Hover / Focus-visible state: Slogan 2 exact pixel layout centered in stage */
+.suseong-logo-btn:hover .suseong-part-hieut,
+.suseong-logo-btn:focus-visible .suseong-part-hieut {
+  transform: translate(42.659px, 16.872px) scale(1);
+  transition-delay: 0.015s;
+}
+.suseong-logo-btn:hover .suseong-part-bieup,
+.suseong-logo-btn:focus-visible .suseong-part-bieup {
+  transform: translate(64.966px, 21.644px) scale(1);
+  transition-delay: 0.03s;
+}
+.suseong-logo-btn:hover .suseong-part-siot1,
+.suseong-logo-btn:focus-visible .suseong-part-siot1 {
+  transform: translate(45.434px, 39.512px) scale(1);
+  transition-delay: 0.055s;
+}
+.suseong-logo-btn:hover .suseong-part-siot2,
+.suseong-logo-btn:focus-visible .suseong-part-siot2 {
+  transform: translate(64.745px, 39.512px) scale(1);
+  transition-delay: 0.08s;
+}
+.suseong-logo-btn:hover .suseong-part-tag1,
+.suseong-logo-btn:focus-visible .suseong-part-tag1 {
+  transform: translate(70.127px, 2px) scale(1);
+  transition-delay: 0s;
+}
+.suseong-logo-btn:hover .suseong-part-tag2,
+.suseong-logo-btn:focus-visible .suseong-part-tag2 {
+  transform: translate(123.066px, 3.387px) scale(1);
+  transition-delay: 0.035s;
+}
+.suseong-logo-btn:hover .suseong-part-word,
+.suseong-logo-btn:focus-visible .suseong-part-word {
+  transform: translate(85.72px, 19.813px) scale(1);
+  transition-delay: 0.025s;
+}
+
+.suseong-logo-reduced-fallback {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suseong-logo-svg {
+    display: none;
+  }
+
+  .suseong-logo-reduced-fallback {
+    display: flex;
+  }
+
+  .suseong-logo-fallback-1,
+  .suseong-logo-fallback-2 {
+    transition: opacity 0.18s ease;
+  }
+
+  .suseong-logo-fallback-1 {
+    opacity: 1;
+  }
+  .suseong-logo-fallback-2 {
+    opacity: 0;
+  }
+
+  .suseong-logo-btn:hover .suseong-logo-fallback-1,
+  .suseong-logo-btn:focus-visible .suseong-logo-fallback-1 {
+    opacity: 0;
+  }
+  .suseong-logo-btn:hover .suseong-logo-fallback-2,
+  .suseong-logo-btn:focus-visible .suseong-logo-fallback-2 {
+    opacity: 1;
+  }
+}

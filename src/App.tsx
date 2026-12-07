@@ -37,6 +37,7 @@ import type {
 } from './types/audit';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SearchPortal } from './components/SearchPortal';
+import { SuseongMorphLogo } from './components/SuseongMorphLogo';
 import type { AdminTab } from './components/AdminConsole';
 
 const QuizPortal = lazy(() =>
@@ -495,13 +496,9 @@ function MainApp() {
             initial={prefersReducedMotion ? false : { opacity: 0, x: -6 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
-            className="inline-flex items-center px-1.5 py-1 rounded-lg hover:bg-slate-50 active:scale-[0.99] transition-all shrink-0 cursor-pointer md:justify-self-start"
+            className="suseong-logo-btn inline-flex items-center px-1.5 py-0.5 rounded-lg hover:bg-slate-50 active:scale-[0.99] transition-colors shrink-0 cursor-pointer md:justify-self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900/25"
           >
-            <img
-              src="/assets/aistudio/logo_withus_a98cc9f8.png"
-              alt="with us Suseong"
-              className="h-9 sm:h-10 w-auto object-contain select-none"
-            />
+            <SuseongMorphLogo />
           </motion.button>
 
           {/* Zone 2: Clean single-line text navigation links */}
