@@ -313,7 +313,7 @@ export const AdminQuizManager: React.FC<AdminQuizManagerProps> = ({
     const payload: AuditCaseQuiz = {
       type: 'ox',
       question: question.slice(0, 500),
-      options: ['O (적정)', 'X (부적정)'],
+      options: ['O (맞다)', 'X (틀리다)'],
       answerIndex: editorDraft.answerIndex,
       explanation: explanation.slice(0, 800),
     };
@@ -431,7 +431,7 @@ export const AdminQuizManager: React.FC<AdminQuizManagerProps> = ({
             <span>AI OX 퀴즈 일괄 사전 생성</span>
           </h2>
           <p className="text-xs text-slate-500 leading-relaxed">
-            관리자가 O(적정) / X(부적정) 판별 퀴즈를 미리 생성해 Firestore 사례 문서에 함께
+            관리자가 O(맞다) / X(틀리다) 진위 판별 퀴즈를 미리 생성해 Firestore 사례 문서에 함께
             저장합니다. 일반 사용자는 저장된 퀴즈만 풀므로 추가 AI 호출이나 Firestore 읽기 비용이
             발생하지 않습니다.
           </p>
@@ -649,7 +649,7 @@ export const AdminQuizManager: React.FC<AdminQuizManagerProps> = ({
                       <p className="text-slate-500">
                         정답:{' '}
                         <span className="font-semibold text-[#006B3F]">
-                          {quiz.answerIndex === 0 ? 'O (적정)' : 'X (부적정)'}
+                          {quiz.answerIndex === 0 ? 'O (맞다)' : 'X (틀리다)'}
                         </span>
                       </p>
                     </div>
@@ -801,7 +801,7 @@ export const AdminQuizManager: React.FC<AdminQuizManagerProps> = ({
               {/* Header row with AI Draft Helper */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-600">
-                  출제 유형: OX 적정성 판별 (O 적정 / X 부적정)
+                  출제 유형: OX 진위 판별 (O 맞다 / X 틀리다)
                 </span>
                 <button
                   type="button"
@@ -834,7 +834,7 @@ export const AdminQuizManager: React.FC<AdminQuizManagerProps> = ({
                   onChange={(e) =>
                     setEditorDraft((prev) => ({ ...prev, question: e.target.value }))
                   }
-                  placeholder="예: 동일 목적의 3,000만 원 물품 구매를 수의계약으로 진행하기 위해 2건으로 나누어 발주해도 적정하다."
+                  placeholder="예: 동일 목적의 3,000만 원 물품 구매를 수의계약으로 진행하기 위해 2건으로 나누어 발주할 수 있다."
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-900"
                 />
               </label>
@@ -845,8 +845,8 @@ export const AdminQuizManager: React.FC<AdminQuizManagerProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                   {(
                     [
-                      { idx: 0, label: 'O (적정)' },
-                      { idx: 1, label: 'X (부적정)' },
+                      { idx: 0, label: 'O (맞다)' },
+                      { idx: 1, label: 'X (틀리다)' },
                     ] as const
                   ).map((opt) => (
                     <label

@@ -56,7 +56,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ isOpen, onClose }) => {
           <section className="space-y-2">
             <div className="flex items-center gap-2 font-semibold text-slate-900">
               <Search className="w-4 h-4 text-blue-900" />
-              <h3>1. 키워드 통합 검색 및 띄어쓰기 무시 검색</h3>
+              <h3>1. 키워드 통합 검색</h3>
             </div>
             <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
               <li>
@@ -94,7 +94,8 @@ export const GuideModal: React.FC<GuideModalProps> = ({ isOpen, onClose }) => {
                 <span className="font-medium text-slate-800">다양한 정렬 기준:</span> 기본값인{' '}
                 <span className="font-medium text-slate-800">제목순</span>(제목 일치 수 우선 → 감사연도 최신순 → 가나다순) 외에{' '}
                 <span className="font-medium text-slate-800">관련도·일련번호순</span>,{' '}
-                <span className="font-medium text-slate-800">감사연도순</span>으로 정렬할 수 있습니다.
+                <span className="font-medium text-slate-800">감사연도순</span>으로 정렬할 수 있으며, 즐겨찾기 메뉴에서는{' '}
+                <span className="font-medium text-slate-800">최근 저장순</span> 정렬도 지원합니다.
               </li>
               <li>
                 <span className="font-medium text-slate-800">화면 보기 편의 기능:</span>{' '}
@@ -119,7 +120,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ isOpen, onClose }) => {
               <li>
                 <span className="font-medium text-slate-800">즐겨찾기 및 Google 동기화:</span> 자주 참고하는 사례는 카드의{' '}
                 <span className="font-medium text-slate-800">즐겨찾기</span> 버튼으로 저장해 상단{' '}
-                <span className="font-medium text-slate-800">즐겨찾기</span> 메뉴에서 따로 모아볼 수 있습니다. Google 로그인 시 다른 PC·기기에서도 즐겨찾기가 자동 동기화됩니다.
+                <span className="font-medium text-slate-800">즐겨찾기</span> 메뉴에서 따로 모아볼 수 있습니다. Google 로그인 시 브라우저에 임시 저장된 즐겨찾기도 계정에 합쳐져 다른 PC·기기에서 자동 동기화됩니다.
               </li>
               <li>
                 <span className="font-medium text-slate-800">키워드 태그 바로 검색:</span> 카드 하단의{' '}
@@ -142,10 +143,12 @@ export const GuideModal: React.FC<GuideModalProps> = ({ isOpen, onClose }) => {
               </li>
               <li>
                 <span className="font-medium text-slate-800">랜덤 감사사례 뽑기:</span>{' '}
-                <span className="font-medium text-slate-800">다른 사례 뽑기</span> 버튼을 누르면 등록된 사례 중 새로운 사례를 무작위로 추천하며, 당일 살펴본 사례 건수가 함께 기록됩니다.
+                <span className="font-medium text-slate-800">다른 사례 뽑기</span> 버튼을 누르면 등록된 사례 중 새로운 사례를 무작위로 추천하며,{' '}
+                <span className="font-medium text-slate-800">오늘 사례로</span> 버튼으로 돌아오거나 당일 살펴본 사례 건수를 함께 확인할 수 있습니다.
               </li>
               <li>
-                <span className="font-medium text-slate-800">원문·즐겨찾기 연동:</span> 카드에서 바로 원문 전체를 열어보거나 즐겨찾기에 추가할 수 있습니다.
+                <span className="font-medium text-slate-800">원문·분야·즐겨찾기 연동:</span> 카드에서 바로{' '}
+                <span className="font-medium text-slate-800">사례 원문 보기</span>로 전체 내용을 열람하거나, 분야·해시태그(#) 클릭 및 즐겨찾기 추가를 할 수 있습니다.
               </li>
             </ul>
           </section>
@@ -160,18 +163,20 @@ export const GuideModal: React.FC<GuideModalProps> = ({ isOpen, onClose }) => {
             <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
               <li>
                 <span className="font-medium text-slate-800">O/X 판별 학습:</span> 상단{' '}
-                <span className="font-medium text-slate-800">감사 퀴즈</span> 메뉴에서 등록된 감사사례의 핵심 내용을{' '}
-                <span className="font-medium text-slate-800">O (적정) / X (부적정)</span> 퀴즈로 빠르게 점검할 수 있습니다.
+                <span className="font-medium text-slate-800">감사 퀴즈</span> 메뉴에서 저장된 감사사례 OX 퀴즈를{' '}
+                <span className="font-medium text-slate-800">O (맞다) / X (틀리다)</span> 방식으로 풀며 실무 기준을 빠르게 점검할 수 있습니다.
               </li>
               <li>
-                <span className="font-medium text-slate-800">맞춤 풀이 및 단축키:</span>{' '}
-                <span className="font-medium text-slate-800">오늘의 1문제</span>, 분야별 필터, 문항 수(1·3·5·10문항)를 선택할 수 있으며, 키보드{' '}
-                <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">O</code> /{' '}
-                <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">X</code> /{' '}
-                <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">Enter</code> 키로 빠르게 풀이할 수 있습니다.
+                <span className="font-medium text-slate-800">랜덤 1문제 및 맞춤 라운드:</span>{' '}
+                <span className="font-medium text-slate-800">오늘의 1문제 바로 풀기</span>를 누르면 저장된 사례 OX 퀴즈 중 1문제를 무작위로 바로 풀 수 있으며, 라운드 설정에서 문항 수(1·3·5·10문제)와 분야를 고르면 안 푼 문제부터 우선 출제됩니다. (단축키:{' '}
+                <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">O</code>·
+                <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">X</code> 또는{' '}
+                <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">1</code>·
+                <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">2</code> 선택,{' '}
+                <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">Enter</code> 다음)
               </li>
               <li>
-                <span className="font-medium text-slate-800">즉시 해설 및 학습 기록:</span> 미리 저장된 문제를 불러와 대기 시간 없이 바로 풀 수 있으며, 풀이 직후 해설·원문 사례 확인 및 관련 사례 검색이 가능합니다. 누적 풀이·연속 정답·배지는 현재 브라우저에 자동 저장됩니다.
+                <span className="font-medium text-slate-800">즉시 해설 및 기록·배지 동기화:</span> 풀이 직후 해설·원문 사례 확인 및 관련 사례 검색이 가능하며, 연속 정답·최고 연속 기록·누적 정답률·오늘 풀이·학습 배지는 브라우저에 자동 저장되고 Google 로그인 시 다른 PC·기기에서도 자동 동기화됩니다.
               </li>
             </ul>
           </section>

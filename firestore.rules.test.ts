@@ -6,7 +6,7 @@
 export interface SecurityTestCase {
   id: number;
   name: string;
-  collection: 'auditFiles' | 'auditCases' | 'admins' | 'userFavorites';
+  collection: 'auditFiles' | 'auditCases' | 'admins' | 'userFavorites' | 'userQuizStats';
   operation: 'create' | 'update' | 'delete' | 'get' | 'list';
   actor: 'anonymous' | 'unverified_admin_email' | 'regular_user' | 'admin' | 'bootstrap_admin';
   payload?: Record<string, unknown>;
@@ -179,6 +179,40 @@ export const DIRTY_DOZEN_TESTS: SecurityTestCase[] = [
         explanation: 'Unauthorized edit',
       },
     },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 18,
+    name: 'Cross-User Quiz Stats Read/Write Spoof',
+    collection: 'userQuizStats',
+    operation: 'create',
+    actor: 'regular_user',
+    payload: {
+      userId: 'victim_uid',
+      totalAnswered: 5,
+      totalCorrect: 5,
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 19,
+    name: 'Quiz Stats Ghost Field & Invalid Counter Ratio Injection',
+    collection: 'userQuizStats',
+    operation: 'update',
+    actor: 'regular_user',
+    payload: {
+      totalAnswered: 2,
+      totalCorrect: 99,
+      isMaster: true,
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 20,
+    name: 'Quiz Stats Collection Listing Scrape',
+    collection: 'userQuizStats',
+    operation: 'list',
+    actor: 'regular_user',
     expected: 'PERMISSION_DENIED',
   },
 ];

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
@@ -9,7 +9,9 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
+  Cloud,
   Flame,
+  LogIn,
   Play,
   RotateCcw,
   Scale,
@@ -28,11 +30,6 @@ import {
 import { fetchAiSummaryForCase } from '../lib/aiSummaryClient';
 import {
   getQuizBadges,
-  getTodayDateKey,
-  loadQuizStats,
-  recordQuizAnswer,
-  recordQuizRoundCompleted,
-  resetQuizStats,
   type QuizStats,
 } from '../lib/quizStatsStorage';
 import { AuditCaseCard } from './AuditCaseCard';
@@ -64,6 +61,15 @@ interface QuizPortalProps {
   isLoading: boolean;
   isAdmin: boolean;
   favoriteIds: string[];
+  stats: QuizStats;
+  userEmail?: string | null;
+  isQuizStatsCloudSynced?: boolean;
+  isQuizStatsSyncing?: boolean;
+  authBusy?: boolean;
+  onSignInForQuizStats?: () => void;
+  onRecordQuizAnswer: (quizId: string, isCorrect: boolean) => void;
+  onRecordQuizRoundCompleted: (totalQuestions: number, correctCount: number) => void;
+  onResetQuizStats: () => void;
   onToggleFavorite: (caseId: string) => void;
   onSearchKeyword: (keyword: string) => void;
   onNavigateSearch: () => void;
@@ -77,15 +83,6 @@ function shuffleArray<T>(items: T[]): T[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
-}
-
-function hashString(input: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return Math.abs(hash);
 }
 
 function selectRoundItems(
@@ -105,6 +102,15 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
   isLoading,
   isAdmin,
   favoriteIds,
+  stats,
+  userEmail = null,
+  isQuizStatsCloudSynced = false,
+  isQuizStatsSyncing = false,
+  authBusy = false,
+  onSignInForQuizStats,
+  onRecordQuizAnswer,
+  onRecordQuizRoundCompleted,
+  onResetQuizStats,
   onToggleFavorite,
   onSearchKeyword,
   onNavigateSearch,
@@ -116,7 +122,6 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<string>('전체');
   const [questionCount, setQuestionCount] = useState<number>(5);
 
-  const [stats, setStats] = useState<QuizStats>(() => loadQuizStats());
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   // Active Round State
@@ -147,7 +152,7 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
         category: record.category,
         type: 'ox',
         question: record.quiz.question,
-        options: ['O (적정)', 'X (부적정)'],
+        options: ['O (맞다)', 'X (틀리다)'],
         answerIndex: record.quiz.answerIndex === 0 ? 0 : 1,
         explanation: record.quiz.explanation,
         sourceCase: record,
@@ -174,15 +179,7 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
     return filteredPool.filter((item) => !solvedSet.has(item.id)).length;
   }, [filteredPool, stats.solvedIds]);
 
-  const dailyQuizItem = useMemo<PlayableQuizItem | null>(() => {
-    if (caseQuizItems.length === 0) return null;
-    const seed = hashString(`suseong_daily_quiz_${getTodayDateKey()}`);
-    return caseQuizItems[seed % caseQuizItems.length];
-  }, [caseQuizItems]);
-
-  const isDailySolved = Boolean(
-    dailyQuizItem && stats.solvedIds.includes(dailyQuizItem.id)
-  );
+  const lastDailyQuizIdRef = useRef<string | null>(null);
 
   const accuracyPct =
     stats.totalAnswered > 0
@@ -216,9 +213,16 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
   }, [filteredPool, questionCount, stats.solvedIds, startRoundWithItems]);
 
   const handleStartDailyOne = useCallback(() => {
-    if (!dailyQuizItem) return;
-    startRoundWithItems([dailyQuizItem], true);
-  }, [dailyQuizItem, startRoundWithItems]);
+    if (caseQuizItems.length === 0) return;
+    const candidatePool =
+      caseQuizItems.length > 1 && lastDailyQuizIdRef.current
+        ? caseQuizItems.filter((item) => item.id !== lastDailyQuizIdRef.current)
+        : caseQuizItems;
+    const picked = selectRoundItems(candidatePool, 1, stats.solvedIds);
+    if (picked.length === 0) return;
+    lastDailyQuizIdRef.current = picked[0].id;
+    startRoundWithItems(picked, true);
+  }, [caseQuizItems, stats.solvedIds, startRoundWithItems]);
 
   const handleReplayRound = useCallback(() => {
     const pool = filteredPool.length > 0 ? filteredPool : caseQuizItems;
@@ -255,9 +259,9 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
         return next;
       });
 
-      setStats((prev) => recordQuizAnswer(prev, currentItem.id, isCorrect));
+      onRecordQuizAnswer(currentItem.id, isCorrect);
     },
-    [currentItem, selectedIndex]
+    [currentItem, selectedIndex, onRecordQuizAnswer]
   );
 
   const handleNextQuestion = useCallback(() => {
@@ -269,7 +273,7 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
       window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
     } else {
       const correctCount = roundAnswers.filter((a) => a.isCorrect).length;
-      setStats((prev) => recordQuizRoundCompleted(prev, roundItems.length, correctCount));
+      onRecordQuizRoundCompleted(roundItems.length, correctCount);
       setPhase('result');
       window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
     }
@@ -279,6 +283,7 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
     currentIndex,
     roundItems.length,
     roundAnswers,
+    onRecordQuizRoundCompleted,
     prefersReducedMotion,
   ]);
 
@@ -446,20 +451,20 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
                 <div className="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end gap-2.5 shrink-0">
                   <button
                     type="button"
-                    disabled={!dailyQuizItem}
+                    disabled={caseQuizItems.length === 0}
                     onClick={handleStartDailyOne}
                     className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold rounded-xl bg-white text-[#0f1f45] hover:bg-blue-50 active:scale-[0.99] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                   >
-                    <Sparkles className="w-4 h-4 text-[#006B3F]" />
-                    <span>오늘의 1문제 바로 풀기</span>
+                    <Sparkles className="w-4 h-4 text-[#006B3F] daily-quiz-sparkle-icon" />
+                    <span className="daily-quiz-sparkle-text">오늘의 1문제 바로 풀기</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
-                  <span className="text-xs text-blue-100/80 text-center md:text-right">
-                    {!dailyQuizItem && !isLoading
+                  <span className="text-xs text-blue-100/80 text-center md:text-right tabular-nums">
+                    {caseQuizItems.length === 0 && !isLoading
                       ? '등록된 사례 퀴즈가 아직 없습니다'
-                      : isDailySolved
-                      ? '오늘의 추천 1문제를 이미 풀었습니다 · 다시 도전 가능'
-                      : '매일 자정 새로운 1문제가 추천됩니다'}
+                      : isLoading && caseQuizItems.length === 0
+                      ? '저장된 사례 퀴즈를 불러오는 중입니다'
+                      : `저장된 사례 OX 퀴즈 ${caseQuizItems.length}건 중 1문제 랜덤 출제`}
                   </span>
                 </div>
               </div>
@@ -502,7 +507,7 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
                       <span className="text-xs font-medium text-slate-500 ml-1">문항</span>
                     </div>
                   </div>
-                  {stats.totalAnswered > 0 && (
+                  {(stats.totalAnswered > 0 || stats.completedRounds > 0) && (
                     <button
                       type="button"
                       onClick={() => setResetConfirmOpen(true)}
@@ -514,6 +519,35 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
                     </button>
                   )}
                 </div>
+              </div>
+              <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                {isQuizStatsCloudSynced ? (
+                  <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                    <Cloud className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {isQuizStatsSyncing
+                        ? 'Google 계정에 풀이·배지 기록을 동기화하는 중...'
+                        : `${userEmail || 'Google 계정'}에 풀이·배지 기록 자동 동기화됨`}
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    <span className="text-slate-500">
+                      현재 브라우저에 임시 저장 중 · Google 로그인 시 다른 기기에서도 풀이·배지 기록이 자동 동기화됩니다.
+                    </span>
+                    {onSignInForQuizStats && (
+                      <button
+                        type="button"
+                        disabled={authBusy}
+                        onClick={onSignInForQuizStats}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                      >
+                        <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Google 로그인하여 동기화</span>
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
             </section>
 
@@ -698,8 +732,9 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
                 ))}
               </div>
               <p className="text-[11px] text-slate-400">
-                ※ 풀이 기록과 배지는 현재 브라우저에 자동 저장되며 별도의 서버 비용이나 API 호출이
-                발생하지 않습니다.
+                {isQuizStatsCloudSynced
+                  ? '※ 누적 풀이·연속 정답·학습 배지는 Google 계정에 자동 동기화되어 PC·모바일 등 다른 기기에서도 이어서 이용할 수 있습니다.'
+                  : '※ 누적 풀이·연속 정답·학습 배지는 현재 브라우저에 자동 저장되며, Google 로그인 시 다른 기기와도 자동 동기화됩니다.'}
               </p>
             </section>
           </motion.div>
@@ -775,7 +810,7 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
                     )}
                     <span className="font-semibold text-blue-900">{currentItem.category}</span>
                     <span aria-hidden="true">·</span>
-                    <span>OX 적정성 판별</span>
+                    <span>OX 진위 판별</span>
                     <span aria-hidden="true">·</span>
                     <span>{currentItem.sourceCase.auditYear}년 감사사례 기반</span>
                   </div>
@@ -798,14 +833,14 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
                     {
                       idx: 0,
                       symbol: 'O',
-                      title: '적정',
-                      subtitle: '관계법령·기준에 부합하는 처리',
+                      title: '맞다',
+                      subtitle: '제시된 내용이 법령·기준에 맞음',
                     },
                     {
                       idx: 1,
                       symbol: 'X',
-                      title: '부적정',
-                      subtitle: '감사 지적 우려가 있는 처리',
+                      title: '틀리다',
+                      subtitle: '제시된 내용이 법령·기준과 다름',
                     },
                   ].map((choice) => {
                     const isPicked = selectedIndex === choice.idx;
@@ -1175,12 +1210,16 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
       <ConfirmModal
         isOpen={resetConfirmOpen}
         title="퀴즈 풀이 기록을 초기화할까요?"
-        description="현재 브라우저에 저장된 연속 정답, 누적 정답률, 달성 배지 및 풀이 완료 목록이 모두 초기화됩니다."
+        description={
+          isQuizStatsCloudSynced
+            ? 'Google 계정에 동기화된 연속 정답, 누적 정답률, 달성 배지 및 풀이 완료 목록이 모두 초기화됩니다.'
+            : '현재 브라우저에 저장된 연속 정답, 누적 정답률, 달성 배지 및 풀이 완료 목록이 모두 초기화됩니다.'
+        }
         confirmLabel="초기화"
         isDanger
         onCancel={() => setResetConfirmOpen(false)}
         onConfirm={() => {
-          setStats(resetQuizStats());
+          onResetQuizStats();
           setResetConfirmOpen(false);
         }}
       />

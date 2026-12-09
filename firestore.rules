@@ -152,6 +152,48 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidSolvedIdsList(ids) {
+      return ids is list
+        && ids.size() <= 1000
+        && (ids.size() == 0 || (
+          ids[0] is string
+          && ids[0].size() >= 1
+          && ids[0].size() <= 140
+          && ids[0].matches('^[a-zA-Z0-9_:\\-]+$')
+        ));
+    }
+
+    function isValidUserQuizStats(data) {
+      return data.keys().hasAll([
+        'userId', 'totalAnswered', 'totalCorrect',
+        'currentStreak', 'bestStreak', 'todayDateKey',
+        'todayAnswered', 'todayCorrect', 'completedRounds',
+        'perfectRounds', 'solvedIds', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'totalAnswered', 'totalCorrect',
+        'currentStreak', 'bestStreak', 'todayDateKey',
+        'todayAnswered', 'todayCorrect', 'completedRounds',
+        'perfectRounds', 'solvedIds', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.userId)
+      && data.totalAnswered is int && data.totalAnswered >= 0 && data.totalAnswered <= 1000000
+      && data.totalCorrect is int && data.totalCorrect >= 0 && data.totalCorrect <= data.totalAnswered
+      && data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 1000000
+      && data.bestStreak is int && data.bestStreak >= data.currentStreak && data.bestStreak <= 1000000
+      && isValidDateKey(data.todayDateKey)
+      && data.todayAnswered is int && data.todayAnswered >= 0 && data.todayAnswered <= 100000
+      && data.todayCorrect is int && data.todayCorrect >= 0 && data.todayCorrect <= data.todayAnswered
+      && data.completedRounds is int && data.completedRounds >= 0 && data.completedRounds <= 1000000
+      && data.perfectRounds is int && data.perfectRounds >= 0 && data.perfectRounds <= data.completedRounds
+      && isValidSolvedIdsList(data.solvedIds)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     // 4. Collection Rules
 
     // Uploaded HWPX Audit Result Files (Admin-managed)
@@ -251,6 +293,36 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isValidId(favoriteId)
         && existing().userId == request.auth.uid;
+    }
+
+    // User-Scoped Quiz Stats & Badge Progress (Personal Cross-Device Sync)
+    match /userQuizStats/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserQuizStats(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserQuizStats(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalAnswered', 'totalCorrect', 'currentStreak', 'bestStreak',
+          'todayDateKey', 'todayAnswered', 'todayCorrect',
+          'completedRounds', 'perfectRounds', 'solvedIds', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId;
     }
   }
 }

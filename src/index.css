@@ -321,6 +321,134 @@ mark.audit-highlight {
   }
 }
 
+@keyframes dailyQuizTextGlow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 1px rgba(0, 107, 63, 0.14));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.42));
+  }
+}
+
+@keyframes dailyQuizIconTwinkle {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(0.92) rotate(-5deg);
+    filter: drop-shadow(0 0 1px rgba(16, 185, 129, 0.25));
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16) rotate(8deg);
+    filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.65));
+  }
+}
+
+.daily-quiz-sparkle-text {
+  position: relative;
+  display: inline-block;
+  background-image: linear-gradient(
+    110deg,
+    #0f1f45 0%,
+    #0f1f45 30%,
+    #006b3f 43%,
+    #10b981 50%,
+    #2563eb 57%,
+    #0f1f45 70%,
+    #0f1f45 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    discoveryTitleShimmer 2.6s linear infinite,
+    dailyQuizTextGlow 2.4s ease-in-out infinite;
+  will-change: background-position, filter;
+}
+
+.daily-quiz-sparkle-text::before,
+.daily-quiz-sparkle-text::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  clip-path: polygon(
+    50% 0%,
+    61% 39%,
+    100% 50%,
+    61% 61%,
+    50% 100%,
+    39% 61%,
+    0% 50%,
+    39% 39%
+  );
+  background: radial-gradient(circle, #ffffff 0%, #34d399 60%, rgba(16, 185, 129, 0) 100%);
+  filter: drop-shadow(0 0 3px rgba(16, 185, 129, 0.85));
+}
+
+.daily-quiz-sparkle-text::before {
+  width: 8px;
+  height: 8px;
+  top: -5px;
+  right: -6px;
+  animation: discoveryStarGlint 2.1s ease-in-out infinite 0.7s;
+}
+
+.daily-quiz-sparkle-text::after {
+  width: 6px;
+  height: 6px;
+  bottom: -3px;
+  left: -5px;
+  background: radial-gradient(circle, #ffffff 0%, #facc15 65%, rgba(250, 204, 21, 0) 100%);
+  filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.9));
+  animation: discoveryStarGlint 2.6s ease-in-out infinite 0.15s;
+}
+
+.daily-quiz-sparkle-icon {
+  animation: dailyQuizIconTwinkle 2.1s ease-in-out infinite;
+  will-change: transform, opacity, filter;
+}
+
+button:disabled .daily-quiz-sparkle-text,
+button:disabled .daily-quiz-sparkle-icon,
+button:disabled .daily-quiz-sparkle-text::before,
+button:disabled .daily-quiz-sparkle-text::after {
+  animation: none;
+}
+
+button:disabled .daily-quiz-sparkle-text {
+  color: #0f1f45;
+  background-image: none;
+  filter: none;
+}
+
+button:disabled .daily-quiz-sparkle-text::before,
+button:disabled .daily-quiz-sparkle-text::after {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-quiz-sparkle-text,
+  .daily-quiz-sparkle-icon,
+  .daily-quiz-sparkle-text::before,
+  .daily-quiz-sparkle-text::after {
+    animation: none;
+  }
+
+  .daily-quiz-sparkle-text {
+    color: #0f1f45;
+    background-image: none;
+    filter: none;
+  }
+
+  .daily-quiz-sparkle-text::before,
+  .daily-quiz-sparkle-text::after {
+    opacity: 0.75;
+    transform: none;
+  }
+}
+
 /* Suseong-gu Slogan 1 <-> Slogan 2 Magic-Move Hover Morph Logo */
 .suseong-logo-svg {
   mix-blend-mode: multiply;

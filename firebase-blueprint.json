@@ -256,6 +256,89 @@
         }
       },
       "required": ["userId", "caseId", "createdAt"]
+    },
+    "UserQuizStats": {
+      "title": "UserQuizStats",
+      "description": "User-scoped quiz progress, streak counts, solved IDs, and badge milestones synchronized across devices via Google sign-in.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this quiz progress record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "totalAnswered": {
+          "type": "number",
+          "description": "Cumulative count of answered quiz questions (0..1000000)."
+        },
+        "totalCorrect": {
+          "type": "number",
+          "description": "Cumulative count of correctly answered quiz questions (0..totalAnswered)."
+        },
+        "currentStreak": {
+          "type": "number",
+          "description": "Current consecutive correct answer streak."
+        },
+        "bestStreak": {
+          "type": "number",
+          "description": "Highest consecutive correct answer streak achieved."
+        },
+        "todayDateKey": {
+          "type": "string",
+          "description": "Local YYYY-MM-DD date string corresponding to todayAnswered/todayCorrect.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "todayAnswered": {
+          "type": "number",
+          "description": "Number of quiz questions answered on todayDateKey."
+        },
+        "todayCorrect": {
+          "type": "number",
+          "description": "Number of quiz questions answered correctly on todayDateKey."
+        },
+        "completedRounds": {
+          "type": "number",
+          "description": "Total completed quiz rounds."
+        },
+        "perfectRounds": {
+          "type": "number",
+          "description": "Total rounds with >=3 questions and 100% accuracy."
+        },
+        "solvedIds": {
+          "type": "array",
+          "description": "Up to 1000 recently solved quiz item identifiers.",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the quiz stats document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the quiz stats document was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "totalAnswered",
+        "totalCorrect",
+        "currentStreak",
+        "bestStreak",
+        "todayDateKey",
+        "todayAnswered",
+        "todayCorrect",
+        "completedRounds",
+        "perfectRounds",
+        "solvedIds",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -282,6 +365,12 @@
         "$ref": "#/entities/UserFavorite"
       },
       "description": "User-owned favorite audit case entries synchronized across devices via Google sign-in."
+    },
+    "/userQuizStats/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserQuizStats"
+      },
+      "description": "Single-document-per-user quiz progress and badge milestone record synchronized across devices via Google sign-in."
     }
   }
 }

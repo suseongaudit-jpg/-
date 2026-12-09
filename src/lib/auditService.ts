@@ -20,6 +20,11 @@ import { db, handleFirestoreError, OperationType } from './firebase';
 import { invalidatePublishedCasesCache } from './casesLocalCache';
 import { clampString } from './hwpxParser';
 import {
+  createEmptyQuizStats,
+  normalizeQuizStats,
+  type QuizStats,
+} from './quizStatsStorage';
+import {
   AUDIT_CATEGORIES,
   BOOTSTRAP_ADMIN_EMAIL,
   type AdminUserRecord,
@@ -850,3 +855,99 @@ export async function clearUserFavorites(uid: string, caseIds: string[]): Promis
     }
   }
 }
+
+export interface CloudQuizStatsSnapshot {
+  stats: QuizStats;
+  hasCloudDoc: boolean;
+}
+
+export function subscribeUserQuizStats(
+  uid: string,
+  onData: (snapshotData: CloudQuizStatsSnapshot) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const path = `userQuizStats/${uid}`;
+  const docRef = doc(db, 'userQuizStats', uid);
+  return onSnapshot(
+    docRef,
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onData({
+          stats: createEmptyQuizStats(),
+          hasCloudDoc: false,
+        });
+        return;
+      }
+      const normalized = normalizeQuizStats(snapshot.data() as Partial<QuizStats>);
+      onData({
+        stats: normalized,
+        hasCloudDoc: true,
+      });
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.GET, path);
+      } catch (wrapped) {
+        onError(wrapped as Error);
+      }
+    }
+  );
+}
+
+export async function saveUserQuizStats(
+  uid: string,
+  stats: QuizStats,
+  docExists: boolean
+): Promise<void> {
+  const path = `userQuizStats/${uid}`;
+  const docRef = doc(db, 'userQuizStats', uid);
+  const normalized = normalizeQuizStats(stats);
+  const mutableFields = {
+    totalAnswered: normalized.totalAnswered,
+    totalCorrect: normalized.totalCorrect,
+    currentStreak: normalized.currentStreak,
+    bestStreak: normalized.bestStreak,
+    todayDateKey: normalized.todayDateKey,
+    todayAnswered: normalized.todayAnswered,
+    todayCorrect: normalized.todayCorrect,
+    completedRounds: normalized.completedRounds,
+    perfectRounds: normalized.perfectRounds,
+    solvedIds: normalized.solvedIds,
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (docExists) {
+      try {
+        await updateDoc(docRef, mutableFields);
+        return;
+      } catch (err) {
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as { code?: unknown }).code || '')
+            : '';
+        if (code !== 'not-found') {
+          throw err;
+        }
+      }
+    }
+
+    await setDoc(docRef, {
+      userId: uid,
+      ...mutableFields,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function clearUserQuizStats(uid: string): Promise<void> {
+  const path = `userQuizStats/${uid}`;
+  try {
+    await deleteDoc(doc(db, 'userQuizStats', uid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+

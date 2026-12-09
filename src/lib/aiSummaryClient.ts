@@ -446,7 +446,7 @@ function normalizeClientQuiz(row: QuizBatchApiRow): AuditCaseQuiz | null {
   return {
     type: 'ox',
     question,
-    options: ['O (적정)', 'X (부적정)'],
+    options: ['O (맞다)', 'X (틀리다)'],
     answerIndex,
     explanation,
   };
@@ -455,7 +455,7 @@ function normalizeClientQuiz(row: QuizBatchApiRow): AuditCaseQuiz | null {
 export async function fetchQuizForSingleCase(
   target: BatchSummaryTarget
 ): Promise<AuditCaseQuiz> {
-  const sections = buildCaseSections(target, 2200, 6);
+  const sections = buildCaseSections(target, 3500, 6);
   if (sections.length === 0) {
     throw new Error('퀴즈를 생성할 감사사례 본문이 없습니다.');
   }
@@ -475,7 +475,8 @@ export async function fetchQuizForSingleCase(
             sections,
           },
         ],
-      }
+      },
+      95000
     );
     res = result.res;
     data = result.data;
@@ -524,7 +525,7 @@ export async function fetchCaseQuizzesBatch(
     .map((t) => ({
       id: t.id,
       title: clampString(t.title || '', 300),
-      sections: buildCaseSections(t, 1800, 6),
+      sections: buildCaseSections(t, 2600, 6),
     }))
     .filter((t) => t.sections.length > 0);
 
@@ -569,7 +570,8 @@ export async function fetchCaseQuizzesBatch(
       try {
         const { res, data, isHtml } = await fetchAdminJsonWithRefresh<QuizBatchApiResponse>(
           '/api/generate-quiz-batch',
-          { mode, cases: chunk }
+          { mode, cases: chunk },
+          95000
         );
         if (isHtml) {
           lastError =

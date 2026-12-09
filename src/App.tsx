@@ -11,13 +11,16 @@ import {
   addUserFavorite,
   checkIsAdmin,
   clearUserFavorites,
+  clearUserQuizStats,
   fetchAdminsListOnce,
   fetchAllAuditCasesAdminOnce,
   fetchAuditFilesAdminOnce,
   fetchPublishedAuditCasesOnce,
   mergeUserFavorites,
   removeUserFavorite,
+  saveUserQuizStats,
   subscribeUserFavorites,
+  subscribeUserQuizStats,
 } from './lib/auditService';
 import {
   getCachedPublishedCases,
@@ -30,6 +33,19 @@ import {
   getSavedFavoriteIds,
   saveFavoriteIds,
 } from './lib/favoritesStorage';
+import {
+  applyQuizAnswer,
+  applyQuizRoundCompleted,
+  clearLocalQuizStats,
+  createEmptyQuizStats,
+  hasQuizProgress,
+  loadQuizStats,
+  mergeQuizStats,
+  persistQuizStats,
+  QUIZ_STATS_STORAGE_KEY,
+  resetQuizStats,
+  type QuizStats,
+} from './lib/quizStatsStorage';
 import type {
   AdminUserRecord,
   AuditCaseRecord,
@@ -87,6 +103,15 @@ function MainApp() {
   const mergedUidRef = useRef<string | null>(null);
   const pendingFavoriteOpsRef = useRef<Set<string>>(new Set());
 
+  const [localQuizStats, setLocalQuizStats] = useState<QuizStats>(() => loadQuizStats());
+  const [cloudQuizStats, setCloudQuizStats] = useState<QuizStats | null>(null);
+  const [cloudQuizStatsReady, setCloudQuizStatsReady] = useState(false);
+  const [quizStatsSyncing, setQuizStatsSyncing] = useState(false);
+  const quizMergedUidRef = useRef<string | null>(null);
+  const cloudQuizDocExistsRef = useRef(false);
+  const effectiveQuizStatsRef = useRef<QuizStats>(localQuizStats);
+  const quizWriteChainRef = useRef<Promise<void>>(Promise.resolve());
+
   // Auth & Role State
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -137,6 +162,13 @@ function MainApp() {
         setCloudFavoriteIds([]);
         setCloudFavoritesReady(false);
         setLocalFavoriteIds(getSavedFavoriteIds());
+        quizMergedUidRef.current = null;
+        cloudQuizDocExistsRef.current = false;
+        setCloudQuizStats(null);
+        setCloudQuizStatsReady(false);
+        const freshLocalQuiz = loadQuizStats();
+        setLocalQuizStats(freshLocalQuiz);
+        effectiveQuizStatsRef.current = freshLocalQuiz;
         adminLoadedRef.current = false;
         adminBootstrapLoadedRef.current = false;
         setAdminCases([]);
@@ -258,11 +290,14 @@ function MainApp() {
     void loadPublishedCases(false);
   }, [activeView, loadPublishedCases]);
 
-  // Keep per-browser favorites synchronized across tabs when signed out
+  // Keep per-browser favorites & quiz stats synchronized across tabs when signed out
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
       if (e.key === FAVORITES_STORAGE_KEY && !canSyncFavorites) {
         setLocalFavoriteIds(getSavedFavoriteIds());
+      }
+      if (e.key === QUIZ_STATS_STORAGE_KEY && !canSyncFavorites) {
+        setLocalQuizStats(loadQuizStats());
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -416,6 +451,187 @@ function MainApp() {
       setFavoritesSyncing(false);
     }
   };
+
+  // Subscribe to Firestore User Quiz Stats when signed in
+  useEffect(() => {
+    if (!user || !user.emailVerified) {
+      cloudQuizDocExistsRef.current = false;
+      setCloudQuizStats(null);
+      setCloudQuizStatsReady(false);
+      return;
+    }
+
+    setCloudQuizStatsReady(false);
+    const unsub = subscribeUserQuizStats(
+      user.uid,
+      ({ stats, hasCloudDoc }) => {
+        cloudQuizDocExistsRef.current = hasCloudDoc;
+        setCloudQuizStats(stats);
+        setCloudQuizStatsReady(true);
+      },
+      (err) => {
+        setCloudQuizStatsReady(true);
+        if (isQuotaExceededError(err)) {
+          setQuotaNotice((prev) => prev || QUOTA_EXCEEDED_WITH_CACHE_MSG);
+        } else {
+          setDataError(err);
+        }
+      }
+    );
+    return () => unsub();
+  }, [user]);
+
+  // One-time seamless merge of browser-local quiz stats into Firestore on Google login
+  useEffect(() => {
+    if (!user || !user.emailVerified || !cloudQuizStatsReady) {
+      return;
+    }
+    if (quizMergedUidRef.current === user.uid) {
+      return;
+    }
+
+    quizMergedUidRef.current = user.uid;
+    const savedLocal = loadQuizStats();
+    if (!hasQuizProgress(savedLocal)) {
+      return;
+    }
+
+    const baseCloud = cloudQuizStats || createEmptyQuizStats();
+    const merged = mergeQuizStats(baseCloud, savedLocal);
+    const targetUid = user.uid;
+
+    setCloudQuizStats(merged);
+    effectiveQuizStatsRef.current = merged;
+
+    let cancelled = false;
+    const runMerge = async () => {
+      setQuizStatsSyncing(true);
+      try {
+        const writeTask = quizWriteChainRef.current.then(async () => {
+          await saveUserQuizStats(targetUid, merged, cloudQuizDocExistsRef.current);
+          cloudQuizDocExistsRef.current = true;
+        });
+        quizWriteChainRef.current = writeTask.catch(() => {});
+        await writeTask;
+        if (!cancelled) {
+          clearLocalQuizStats();
+          setLocalQuizStats(createEmptyQuizStats());
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setAuthError(
+            isQuotaExceededError(err)
+              ? 'Firebase 일일 할당량이 초과되어 브라우저 퀴즈 기록을 계정에 동기화할 수 없습니다.'
+              : '브라우저 퀴즈 기록을 계정에 동기화하는 중 오류가 발생했습니다.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setQuizStatsSyncing(false);
+        }
+      }
+    };
+
+    void runMerge();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, cloudQuizStatsReady, cloudQuizStats]);
+
+  const quizStats = useMemo(() => {
+    if (!canSyncFavorites) return localQuizStats;
+    if (!cloudQuizStatsReady || !cloudQuizStats) return localQuizStats;
+    if (quizMergedUidRef.current !== user?.uid && hasQuizProgress(localQuizStats)) {
+      return mergeQuizStats(cloudQuizStats, localQuizStats);
+    }
+    return cloudQuizStats;
+  }, [canSyncFavorites, cloudQuizStats, cloudQuizStatsReady, localQuizStats, user]);
+
+  useEffect(() => {
+    effectiveQuizStatsRef.current = quizStats;
+  }, [quizStats]);
+
+  const persistActiveQuizStats = useCallback(
+    async (nextStats: QuizStats) => {
+      effectiveQuizStatsRef.current = nextStats;
+      if (!canSyncFavorites || !user) {
+        persistQuizStats(nextStats);
+        setLocalQuizStats(nextStats);
+        return;
+      }
+
+      setCloudQuizStats(nextStats);
+      const targetUid = user.uid;
+      const writeTask = quizWriteChainRef.current.then(async () => {
+        await saveUserQuizStats(targetUid, nextStats, cloudQuizDocExistsRef.current);
+        cloudQuizDocExistsRef.current = true;
+      });
+      quizWriteChainRef.current = writeTask.catch(() => {});
+      try {
+        await writeTask;
+      } catch (err) {
+        setAuthError(
+          isQuotaExceededError(err)
+            ? 'Firebase 일일 할당량이 초과되어 퀴즈 풀이 기록을 계정에 저장할 수 없습니다.'
+            : '퀴즈 풀이 기록을 계정에 동기화하지 못했습니다. 잠시 후 다시 시도해 주세요.'
+        );
+      }
+    },
+    [canSyncFavorites, user]
+  );
+
+  const handleRecordQuizAnswer = useCallback(
+    async (quizId: string, isCorrect: boolean) => {
+      const nextStats = applyQuizAnswer(effectiveQuizStatsRef.current, quizId, isCorrect);
+      await persistActiveQuizStats(nextStats);
+    },
+    [persistActiveQuizStats]
+  );
+
+  const handleRecordQuizRoundCompleted = useCallback(
+    async (totalQuestions: number, correctCount: number) => {
+      const nextStats = applyQuizRoundCompleted(
+        effectiveQuizStatsRef.current,
+        totalQuestions,
+        correctCount
+      );
+      await persistActiveQuizStats(nextStats);
+    },
+    [persistActiveQuizStats]
+  );
+
+  const handleResetQuizStats = useCallback(async () => {
+    if (!canSyncFavorites || !user) {
+      const empty = resetQuizStats();
+      effectiveQuizStatsRef.current = empty;
+      setLocalQuizStats(empty);
+      return;
+    }
+
+    const empty = createEmptyQuizStats();
+    effectiveQuizStatsRef.current = empty;
+    setCloudQuizStats(empty);
+    clearLocalQuizStats();
+    setLocalQuizStats(empty);
+    setQuizStatsSyncing(true);
+    const targetUid = user.uid;
+    const writeTask = quizWriteChainRef.current.then(async () => {
+      await clearUserQuizStats(targetUid);
+      cloudQuizDocExistsRef.current = false;
+    });
+    quizWriteChainRef.current = writeTask.catch(() => {});
+    try {
+      await writeTask;
+    } catch (err) {
+      setAuthError(
+        isQuotaExceededError(err)
+          ? 'Firebase 일일 할당량이 초과되어 계정 퀴즈 기록을 초기화할 수 없습니다.'
+          : '퀴즈 풀이 기록을 초기화하는 중 오류가 발생했습니다.'
+      );
+    } finally {
+      setQuizStatsSyncing(false);
+    }
+  }, [canSyncFavorites, user]);
 
   // One-time Admin Collections Loader (replaces continuous onSnapshot to protect free quota)
   const loadAdminData = useCallback(
@@ -703,6 +919,23 @@ function MainApp() {
                   isLoading={casesLoading}
                   isAdmin={isAdmin}
                   favoriteIds={favoriteIds}
+                  stats={quizStats}
+                  userEmail={user?.email || null}
+                  isQuizStatsCloudSynced={canSyncFavorites}
+                  isQuizStatsSyncing={quizStatsSyncing || (canSyncFavorites && !cloudQuizStatsReady)}
+                  authBusy={authBusy}
+                  onSignInForQuizStats={() => {
+                    if (!user) {
+                      void handleHeaderAuthClick();
+                    }
+                  }}
+                  onRecordQuizAnswer={(quizId, isCorrect) =>
+                    void handleRecordQuizAnswer(quizId, isCorrect)
+                  }
+                  onRecordQuizRoundCompleted={(totalQuestions, correctCount) =>
+                    void handleRecordQuizRoundCompleted(totalQuestions, correctCount)
+                  }
+                  onResetQuizStats={() => void handleResetQuizStats()}
                   onToggleFavorite={(id) => void handleToggleFavorite(id)}
                   onSearchKeyword={(keyword) => {
                     setExternalKeywordRequest((prev) => ({
