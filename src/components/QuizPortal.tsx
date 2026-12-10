@@ -664,7 +664,7 @@ export const QuizPortal: React.FC<QuizPortalProps> = ({
                   type="button"
                   disabled={filteredPool.length === 0}
                   onClick={handleStartConfiguredRound}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-blue-900 hover:bg-blue-800 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="quiz-start-border-spin inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white rounded-xl transition-transform active:scale-[0.99] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>퀴즈 시작하기</span>

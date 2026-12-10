@@ -563,3 +563,70 @@ button:disabled .daily-quiz-sparkle-text::after {
     opacity: 1;
   }
 }
+
+/* Quiz Start Button: 360-degree Rotating Multi-Color Gradient Border */
+@keyframes quizStartBorderSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.quiz-start-border-spin {
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
+  background-color: transparent;
+  box-shadow: 0 4px 16px rgba(30, 58, 138, 0.2);
+}
+
+.quiz-start-border-spin::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240%;
+  height: 520%;
+  z-index: -2;
+  background: conic-gradient(
+    from 0deg,
+    #1e3a8a 0deg,
+    #38bdf8 72deg,
+    #10b981 148deg,
+    #facc15 218deg,
+    #60a5fa 292deg,
+    #1e3a8a 360deg
+  );
+  animation: quizStartBorderSpin 3.4s linear infinite;
+  pointer-events: none;
+}
+
+.quiz-start-border-spin::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: calc(0.75rem - 2px);
+  background-color: #1e3a8a;
+  z-index: -1;
+  transition: background-color 0.18s ease;
+  pointer-events: none;
+}
+
+.quiz-start-border-spin:hover:not(:disabled)::after {
+  background-color: #1e40af;
+}
+
+.quiz-start-border-spin:disabled::before {
+  animation: none;
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-start-border-spin::before {
+    animation: none;
+  }
+}
+
+
